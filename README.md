@@ -4,15 +4,6 @@ A simulated company network with an HQ and a Branch office, linked through a sim
 
 ![Network topology](diagrams/Topology.jpg)
 
-## Skills
-- **Network design:** subnetting, VLAN planning, addressing tables
-- **Switching:** VLANs, access and trunk ports (802.1Q)
-- **Routing:** router-on-a-stick, OSPF
-- **Network services:** DHCP, NAT/PAT
-- **Security:** ACLs for guest isolation and workstation segmentation
-- **Verification and troubleshooting:** a test plan with expected vs actual results, `show` commands, root-cause analysis
-- **Documentation:** addressing tables, command references, terminology, saved device configs
-
 ## Network Overview
 | Site | VLAN | Network | Subnet |
 |---|---|---|---|
@@ -124,4 +115,13 @@ Open `lab/multisite-network-lab.pkt` in Cisco Packet Tracer [add your version]. 
 - Rebuilding the lab in GNS3
 
 ## Disclaimer
-Used one shared lab password for simplicity. In production, each device would have a unique password or use centralized authentication.
+Used one shared lab password for simplicity. In production, each device would have a unique password or use centralized authentication
+
+## Skills Gained
+- **Network design:** subnetting, VLAN planning, addressing tables
+- **Switching:** VLANs, access and trunk ports (802.1Q)
+- **Routing:** router-on-a-stick, OSPF
+- **Network services:** DHCP, NAT/PAT
+- **Security:** ACLs for guest isolation and workstation segmentation
+- **Verification and troubleshooting:** a test plan with expected vs actual results, `show` commands, root-cause analysis
+- **Documentation:** addressing tables, command references, terminology, saved device configs
