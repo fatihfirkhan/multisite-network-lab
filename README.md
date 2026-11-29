@@ -4,7 +4,7 @@ A simulated company network with an HQ and a Branch office, linked through a sim
 
 ![Network topology](diagrams/Topology.jpg)
 
-## Skills Demonstrated
+## Skills
 - **Network design:** subnetting, VLAN planning, addressing tables
 - **Switching:** VLANs, access and trunk ports (802.1Q)
 - **Routing:** router-on-a-stick, OSPF
@@ -101,6 +101,7 @@ Every phase has expected and actual results in [docs/test-plan.md](docs/test-pla
 configs/       Running configuration of each device
 diagrams/      Topology diagram and earlier drafts
 docs/
+  phases-details.md             Detailed overview for each phase
   addressing-table.md           Subnets, interfaces, DHCP, NAT, ACL tables
   router-switch-configs.md      Commands used, with explanations
   terminology.md                Definitions of terms used in the lab
