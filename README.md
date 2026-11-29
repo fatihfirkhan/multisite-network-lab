@@ -29,48 +29,48 @@ Devices: 3 routers (HQ-R1, ISP-R1, BR-R1), 2 switches (HQ-SW1, BR-SW1), and PCs 
 
 ## Phases
 
-### Phase 1: Design and addressing plan
-- **What:** Planned the topology, VLAN IDs, subnets, and a range scheme for each network (gateway at .1, servers .10 to .49, DHCP pool .50 to .200).
-- **Why:** Planning on paper first prevents overlapping subnets and turns configuration into typing from a table. The range scheme means devices can be added without redesigning.
-- **Evidence:** [docs/addressing-table.md](docs/addressing-table.md), [draft diagrams](diagrams/)
+```mermaid
+flowchart TD
+    P1["1. Design<br/>addressing plan"] --> P2["2. Basic setup<br/>names, passwords, saved configs"]
+    P2 --> P3["3. VLANs and trunks<br/>one network per department"]
+    P3 -->|"VLANs can't reach each other"| P4["4. Inter-VLAN routing<br/>router-on-a-stick"]
+    P4 -->|"typing addresses doesn't scale"| P4b["4b. DHCP<br/>automatic addressing"]
+    P4b -->|"sites can't reach each other"| P5["5. OSPF<br/>routes learned automatically"]
+    P5 -->|"private addresses can't use the internet"| P6["6. NAT (PAT)<br/>shared outside address"]
+    P6 -->|"everyone can reach everything"| P7["7. ACLs<br/>rules enforce the policy"]
+```
 
-### Phase 2: Basic device setup
-- **What:** Hostnames, an encrypted privileged-mode password, a login banner, and saved configurations on all five devices.
-- **Why:** Consistent names make devices easy to identify in diagrams, configs, and logs. Basic access protection is the minimum for any network device, and saving the config prevents losing work on a restart.
-- **Evidence:** [configs/](configs/)
+Each line reads **problem ➜ solution ➜ proof**.
 
-### Phase 3: VLANs and trunks
-- **What:** Created VLANs 10, 20 and 30 at HQ and 40 and 50 at the Branch, assigned access ports, and set the switch-to-router links as trunks.
-- **Why:** VLANs split one physical switch into separate networks for each department, which limits broadcast traffic and makes it possible to control what departments can reach. A trunk carries all VLANs over one cable instead of needing a cable per VLAN.
-- **Tested:** devices in the same VLAN can ping each other, and devices in different VLANs cannot yet.
+**Phase 1 · Design**
+> Unplanned addresses overlap and cause mistakes ➜ plan VLANs, subnets and address ranges first ➜ completed addressing table
 
-### Phase 4: Inter-VLAN routing (router-on-a-stick)
-- **What:** Created one subinterface per VLAN with 802.1Q on HQ-R1 and BR-R1, each acting as the gateway for its VLAN.
-- **Why:** VLANs are separate networks, so traffic between them must pass through a router. Router-on-a-stick needs only one cable and one router port, no matter how many VLANs there are.
-- **Tested:** cross-VLAN pings that failed in Phase 3 now succeed.
+**Phase 2 · Basic setup**
+> Unnamed, unprotected devices ➜ hostnames, encrypted password, banner, saved configs ➜ interfaces up and configs saved
 
-### Phase 4b: DHCP
-- **What:** DHCP pools on the routers for the Staff and Guest networks, with reserved ranges excluded. Servers keep static addresses.
-- **Why:** Typing addresses and gateways by hand on every PC does not scale, and a missing default gateway broke cross-VLAN pings during testing. DHCP gives PCs everything automatically. Servers stay static because other devices depend on their addresses.
-- **Evidence:** [HQ-R1 DHCP binding and pool](screenshots/dhcp-binding-pool-HQ-R1.png)
+**Phase 3 · VLANs and trunks**
+> Every department on one flat network ➜ one VLAN per department, one trunk cable to the router ➜ same-VLAN pings pass, cross-VLAN pings fail (expected)
 
-### Phase 5: WAN links and OSPF
-- **What:** Addressed the router-to-router links and ran OSPF (area 0) with fixed router IDs. User-facing interfaces are passive.
-- **Why:** Without a routing protocol, each router only knows its directly connected networks, and every other route would need to be typed by hand. OSPF lets routers learn each other's networks automatically and adapt if a link changes. Passive interfaces keep OSPF messages off user networks.
-- **Evidence:**
+**Phase 4 · Inter-VLAN routing**
+> VLANs can't reach each other ➜ router-on-a-stick, one subinterface per VLAN ➜ cross-VLAN pings pass
+
+**Phase 4b · DHCP**
+> Setting addresses by hand doesn't scale ➜ DHCP pools on the routers, servers stay static ➜ PCs receive address and gateway automatically
+
+**Phase 5 · WAN links and OSPF**
+> Sites can't reach each other ➜ OSPF shares networks between routers ➜ neighbors reach FULL, HQ reaches Branch
+
+**Phase 6 · NAT (PAT)**
+> Private addresses can't be used on the internet ➜ many devices share one outside address ➜ translation table shows the WAN address
+
+**Phase 7 · ACLs**
+> Everyone can reach everything ➜ isolate Guests, limit Branch workstations ➜ blocked pings, before and after screenshots
+
+**Evidence:** [configs](configs/) | [addressing table](docs/addressing-table.md) | [test plan](docs/test-plan.md) | [ACL reading guide](docs/access-command-list-guide.md) | [screenshots](screenshots/)
 
 ![OSPF neighbors on ISP-R1](screenshots/ospf-neighbor-isp.png)
 
-### Phase 6: NAT (PAT)
-- **What:** PAT on HQ-R1 and BR-R1 so internal devices reach the Internet server through the router's WAN address. An ACL keeps traffic between company sites untranslated.
-- **Why:** Private addresses cannot be routed on the internet. PAT lets many internal devices share one outward-facing address and hides the internal addressing. Site-to-site traffic keeps its real addresses, so each site can still see who is sending it.
-- **Tested:** translations show the PC's private address mapped to the router's WAN address.
-
-### Phase 7: ACLs
-- **What:** `GUEST-IN` on HQ-R1 and `BR-STAFF-IN` on BR-R1, each applied inbound on the user VLAN.
-- **Why:** Guests are untrusted devices, so they can reach the internet but no company network. Branch workstations can reach servers and the internet but not HQ workstations, to limit how far a compromised PC could spread. ACLs sit close to the source so unwanted traffic is dropped early.
-- **Tested:** before and after screenshots for each rule.
-- **Evidence:** [docs/access-command-list-guide.md](docs/access-command-list-guide.md) explains how to read the rules.
+For the full reasoning behind each phase, see [docs/phase-details.md](docs/phase-details.md)
 
 ## Testing
 Every phase has expected and actual results in [docs/test-plan.md](docs/test-plan.md). Tests include traffic that should be blocked as well as traffic that should work, since a blocked ping proves a rule is doing its job.
